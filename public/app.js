@@ -135,8 +135,10 @@ function hitIcon(cx, cy, fresh) {
 }
 
 function shipSvg(ship, fresh) {
-  // Draw a cartoon hull horizontally centred on the ship's bounding box,
-  // rotating 90° for vertical ships.
+  // Top-down deck view, drawn horizontally (bow to the right) and centred
+  // on the ship's bounding box; the outer group rotates 90° for vertical
+  // ships. The rotation must live on a DIFFERENT element from the CSS
+  // reveal animation, whose `transform` keyframes would override it.
   const pts = ship.cells.map(parseRef);
   const horizontal = pts.every((p) => p[1] === pts[0][1]);
   const len = ship.cells.length;
@@ -144,20 +146,43 @@ function shipSvg(ship, fresh) {
   const minR = Math.min(...pts.map((p) => p[1]));
   const cx = PAD + HDR + minC * CELL + ((horizontal ? len : 1) * CELL) / 2;
   const cy = PAD + HDR + minR * CELL + ((horizontal ? 1 : len) * CELL) / 2;
-  const w = len * CELL - 14;
-  const h = CELL - 18;
-  const cabinW = Math.min(w * 0.42, 56);
-  const rot = horizontal ? '' : ` rotate(90 ${cx} ${cy})`;
-  const flameX = cx + cabinW * 0.15;
-  return `<g class="ship-reveal${fresh ? '' : ' settled'}" transform="translate(0 0)${rot}" ${fresh ? '' : 'style="animation:none"'}>
-    <path d="M ${cx - w / 2 + 4} ${cy - h / 8} H ${cx + w / 2 - 4} L ${cx + w / 2 - 16} ${cy + h / 2 - 2} Q ${cx} ${cy + h / 2 + 8} ${cx - w / 2 + 16} ${cy + h / 2 - 2} Z"
-          fill="#5a6b7c" stroke="#1b3a5b" stroke-width="2.5"/>
-    <rect x="${cx - cabinW / 2}" y="${cy - h / 2 + 6}" width="${cabinW}" height="${h / 2.6}" rx="4"
-          fill="#8194a5" stroke="#1b3a5b" stroke-width="2"/>
-    <rect x="${cx - 5}" y="${cy - h / 2 - 6}" width="10" height="14" rx="2"
-          fill="#f2653f" stroke="#1b3a5b" stroke-width="2"/>
-    <path d="M ${flameX} ${cy - h / 2 - 8} q 5 -10 1 -16 q 9 5 5 16 z" fill="#ffc94d"/>
-  </g>`;
+  const w = len * CELL - 12;
+  const hh = (CELL - 22) / 2;          // half beam
+  const x0 = cx - w / 2, x1 = cx + w / 2;
+  const bowLen = len === 1 ? w * 0.42 : Math.min(CELL * 0.8, w * 0.35);
+  const xb = x1 - bowLen;
+  const r = 10;                        // stern corner radius
+  const hull = `M ${x0} ${cy - hh + r}
+    Q ${x0} ${cy - hh} ${x0 + r} ${cy - hh}
+    H ${xb}
+    Q ${x1 - 3} ${cy - hh} ${x1} ${cy}
+    Q ${x1 - 3} ${cy + hh} ${xb} ${cy + hh}
+    H ${x0 + r}
+    Q ${x0} ${cy + hh} ${x0} ${cy + hh - r} Z`;
+
+  const details = [];
+  if (len === 1) {
+    // Little dinghy: one bench, nothing else.
+    details.push(`<rect x="${cx - 12}" y="${cy - 4}" width="16" height="8" rx="3" fill="#8194a5" stroke="#1b3a5b" stroke-width="1.5"/>`);
+  } else {
+    // Stern segment: bridge block with a funnel.
+    details.push(`<rect x="${x0 + 8}" y="${cy - 11}" width="24" height="22" rx="5" fill="#8194a5" stroke="#1b3a5b" stroke-width="2"/>`);
+    details.push(`<circle cx="${x0 + 20}" cy="${cy}" r="4.5" fill="#f2653f" stroke="#1b3a5b" stroke-width="1.5"/>`);
+    // Mid segments: one identical cargo hatch per cell between stern and bow.
+    for (let i = 1; i < len - 1; i++) {
+      const sx = x0 + ((i + 0.5) / len) * w;
+      details.push(`<rect x="${sx - 11}" y="${cy - 8}" width="22" height="16" rx="4" fill="#8194a5" stroke="#1b3a5b" stroke-width="1.5"/>`);
+    }
+    // Bow segment: deck chevrons tapering to the point.
+    details.push(`<path d="M ${xb + 4} ${cy - 7} L ${x1 - 10} ${cy} L ${xb + 4} ${cy + 7}" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+    details.push(`<circle cx="${xb - 2}" cy="${cy}" r="3" fill="#1b3a5b"/>`);
+  }
+
+  const rot = horizontal ? '' : ` transform="rotate(90 ${cx} ${cy})"`;
+  return `<g${rot}><g class="${fresh ? 'ship-reveal' : ''}">
+    <path d="${hull}" fill="#5a6b7c" stroke="#1b3a5b" stroke-width="2.5"/>
+    ${details.join('')}
+  </g></g>`;
 }
 
 function boardSvg(mode) {

@@ -263,12 +263,14 @@ body.phase-play #screen-play .board-wrap svg {
   100% { transform: scale(1); }
 }
 
-.ship-reveal { animation: sink-in 900ms ease-out; transform-origin: center; transform-box: fill-box; }
+/* Top-down reveal: the wreck looms up from the deep, then settles. */
+.ship-reveal { animation: sink-in 1100ms ease-out; transform-origin: center; transform-box: fill-box; }
 
 @keyframes sink-in {
-  0% { opacity: 0; transform: translateY(-6px) rotate(0deg); }
-  60% { opacity: 1; transform: translateY(0) rotate(0deg); }
-  100% { transform: translateY(2px) rotate(-3deg); }
+  0% { opacity: 0; transform: scale(1.18); }
+  55% { opacity: 1; transform: scale(0.98); }
+  80% { transform: scale(1.02); }
+  100% { transform: scale(1); }
 }
 
 .paint-cell { cursor: pointer; }
