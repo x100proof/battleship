@@ -438,6 +438,7 @@ function renderPlay() {
 
 function renderAll() {
   const phase = state.phase;
+  document.body.classList.toggle('phase-play', phase === 'play' || phase === 'won');
   $('screen-welcome').hidden = phase !== 'welcome';
   $('screen-setup').hidden = phase !== 'setup';
   $('screen-play').hidden = phase !== 'play' && phase !== 'won';
