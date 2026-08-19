@@ -4,9 +4,6 @@
 // Config
 // ======================================================================
 
-// PIN that gates the grown-ups setup screen. Change it here.
-const SETUP_PIN = '0121';
-
 const MIN_SIZE = 2;
 const MAX_SIZE = 12;
 const STORAGE_KEY = 'battleship-v1';
@@ -33,6 +30,7 @@ let state = {
   shotCount: 0,
   lastShot: null,            // ref of most recent shot (gets the pop animation)
   lastSunk: null,            // index of ship sunk by the most recent shot
+  pin: null,                 // 4-digit PIN chosen at OK time, valid for this game
 };
 
 // Transient UI state (not persisted)
@@ -42,8 +40,11 @@ const ui = {
   locked: false,             // true briefly while a shot resolves
   dragging: false,
   paintValue: true,
+  preview: false,            // setup: showing real ships behind the PIN modal
+  pinMode: 'entry',          // 'entry' verifies state.pin; 'set' captures a new one
   pinBuf: '',
   pinCb: null,
+  pinCancelCb: null,
 };
 
 function save() {
@@ -186,7 +187,8 @@ function shipSvg(ship, fresh) {
 }
 
 function boardSvg(mode) {
-  // mode: 'setup' | 'play'
+  // mode: 'setup' | 'preview' | 'play'
+  // 'preview' shows the painted fleet as real ships (behind the PIN modal).
   const { cols, rows } = state;
   const W = PAD * 2 + HDR + cols * CELL;
   const H = PAD * 2 + HDR + rows * CELL;
@@ -223,11 +225,11 @@ function boardSvg(mode) {
     for (let i = 0; i < cols; i++) {
       const r = ref(i, j);
       const x = colX(i), y = rowY(j);
-      const painted = mode === 'setup' && state.painted.includes(r);
+      const painted = (mode === 'setup' || mode === 'preview') && state.painted.includes(r);
       const shot = mode === 'play' ? state.shots[r] : null;
       const sunkHere = mode === 'play' && shot === 'hit' && shipAt(r) && shipAt(r).sunk;
       let fill = 'url(#seaGrad)';
-      if (painted) fill = invalidSet.has(r) ? '#f2653f' : paintColor[r];
+      if (painted && mode === 'setup') fill = invalidSet.has(r) ? '#f2653f' : paintColor[r];
       const interactive = mode === 'setup' ? ` class="paint-cell" data-cell="${r}"` : '';
       parts.push(`<rect${interactive} x="${x + 2}" y="${y + 2}" width="${CELL - 4}" height="${CELL - 4}" rx="7" fill="${fill}" stroke="rgba(255,255,255,0.35)" stroke-width="1.5"/>`);
       if (sunkHere) {
@@ -267,6 +269,13 @@ function boardSvg(mode) {
     state.ships.forEach((ship, i) => {
       if (ship.sunk) parts.push(shipSvg(ship, i === state.lastSunk));
     });
+  }
+
+  // Fleet preview: the painted cells rendered as the actual ships
+  if (mode === 'preview') {
+    components(state.painted)
+      .filter(isStraight)
+      .forEach((cells) => parts.push(shipSvg({ cells }, false)));
   }
 
   // Column letter headers (top)
@@ -450,7 +459,7 @@ function renderSetup() {
     err.hidden = true;
   }
   $('okBtn').disabled = bad.length > 0 || good.length === 0;
-  $('setupBoard').innerHTML = boardSvg('setup');
+  $('setupBoard').innerHTML = boardSvg(ui.preview ? 'preview' : 'setup');
   const svg = $('setupBoard').querySelector('svg');
   if (svg) svg.style.touchAction = 'none';
 }
@@ -585,9 +594,23 @@ function paintCell(r, value) {
   renderSetup();
 }
 
-function startGame() {
+function confirmSetup() {
   const comps = components(state.painted);
   if (!comps.length || comps.some((c) => !isStraight(c))) return;
+  // Show the fleet as real ships while the parent sets the game PIN.
+  ui.preview = true;
+  renderSetup();
+  openPin('set', startGame, () => {
+    ui.preview = false;
+    renderSetup();
+  });
+}
+
+function startGame(pin) {
+  const comps = components(state.painted);
+  if (!comps.length || comps.some((c) => !isStraight(c))) return;
+  ui.preview = false;
+  state.pin = pin;
   state.ships = comps.map((cells) => ({ cells, sunk: false }));
   state.shots = {};
   state.shotCount = 0;
@@ -602,6 +625,8 @@ function startGame() {
 
 function gotoSetup() {
   state.phase = 'setup';
+  state.pin = null;
+  ui.preview = false;
   state.painted = [];
   state.ships = [];
   state.shots = {};
@@ -616,16 +641,22 @@ function gotoSetup() {
 // PIN modal
 // ======================================================================
 
-function openPin(cb) {
+function openPin(mode, cb, cancelCb) {
+  ui.pinMode = mode;
   ui.pinBuf = '';
   ui.pinCb = cb;
+  ui.pinCancelCb = cancelCb || null;
+  $('pinTitle').textContent = mode === 'set' ? 'Set a PIN for this game' : 'Grown-ups only';
   updatePinDots();
   $('pinModal').hidden = false;
 }
 
-function closePin() {
+function closePin(cancelled) {
   $('pinModal').hidden = true;
+  const cancelCb = ui.pinCancelCb;
   ui.pinCb = null;
+  ui.pinCancelCb = null;
+  if (cancelled && cancelCb) cancelCb();
 }
 
 function updatePinDots() {
@@ -640,10 +671,13 @@ function pinDigit(d) {
   ui.pinBuf += d;
   updatePinDots();
   if (ui.pinBuf.length === 4) {
-    if (ui.pinBuf === SETUP_PIN) {
+    // 'set' accepts any 4 digits; 'entry' must match the game's PIN
+    // (games saved before PINs existed have none — let those through).
+    if (ui.pinMode === 'set' || !state.pin || ui.pinBuf === state.pin) {
+      const pin = ui.pinBuf;
       const cb = ui.pinCb;
-      closePin();
-      if (cb) cb();
+      closePin(false);
+      if (cb) cb(pin);
     } else {
       sndNope();
       const dots = $('pinDots');
@@ -743,14 +777,18 @@ function wire() {
     renderSetup();
   });
 
-  $('okBtn').addEventListener('click', startGame);
+  $('okBtn').addEventListener('click', confirmSetup);
   $('fireBtn').addEventListener('click', fire);
-  $('grownupBtn').addEventListener('click', () => openPin(gotoSetup));
-  $('welcomeSetupBtn').addEventListener('click', () => openPin(gotoSetup));
-  $('playAgainBtn').addEventListener('click', () => openPin(gotoSetup));
-  $('pinCancel').addEventListener('click', closePin);
+  // The PIN only guards a game in progress; otherwise setup opens freely.
+  $('grownupBtn').addEventListener('click', () => {
+    if (state.phase === 'play') openPin('entry', gotoSetup);
+    else gotoSetup();
+  });
+  $('welcomeSetupBtn').addEventListener('click', gotoSetup);
+  $('playAgainBtn').addEventListener('click', gotoSetup);
+  $('pinCancel').addEventListener('click', () => closePin(true));
   $('pinModal').addEventListener('click', (e) => {
-    if (e.target === $('pinModal')) closePin();
+    if (e.target === $('pinModal')) closePin(true);
   });
 
   // Wake the audio context on the first interaction (autoplay policy).

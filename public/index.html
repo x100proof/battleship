@@ -23,10 +23,7 @@
   <div class="status-row" id="statusRow" hidden>
     <div class="chip fleet-chip" id="fleetChip" title="Ships left to find"></div>
     <div class="chip shot-chip" id="shotChip" title="Shots fired"></div>
-    <button class="grownup-btn" id="grownupBtn" type="button" title="Grown-ups: new game">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.9 5.3.5-4 3.6 1.2 5.2L12 14.5 7.3 17.2l1.2-5.2-4-3.6 5.3-.5z" fill="currentColor"/></svg>
-      <span>Grown-ups</span>
-    </button>
+    <button class="grownup-btn" id="grownupBtn" type="button" title="New game">New</button>
   </div>
 </header>
 
@@ -102,8 +99,8 @@
 
 <!-- PIN modal -->
 <div class="modal" id="pinModal" hidden>
-  <div class="modal-card card" role="dialog" aria-modal="true" aria-label="Grown-ups only">
-    <h2>Grown-ups only</h2>
+  <div class="modal-card card" role="dialog" aria-modal="true" aria-labelledby="pinTitle">
+    <h2 id="pinTitle">Grown-ups only</h2>
     <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
     <div class="pin-pad" id="pinPad"></div>
     <button class="modal-close" id="pinCancel" type="button" aria-label="Close">✕</button>

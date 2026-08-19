@@ -82,21 +82,17 @@ body {
 .shot-chip svg { width: 1.1rem; height: 1.1rem; }
 
 .grownup-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
   font-family: var(--body);
   font-weight: 800;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   color: var(--ink-soft);
   background: transparent;
   border: 2px dashed var(--ink-soft);
   border-radius: 999px;
-  padding: 0.3rem 0.7rem;
+  padding: 0.3rem 0.8rem;
   cursor: pointer;
   opacity: 0.7;
 }
-.grownup-btn svg { width: 0.9rem; height: 0.9rem; }
 .grownup-btn:hover { opacity: 1; }
 
 /* ---------- Main / screens ---------- */
@@ -419,7 +415,6 @@ body.phase-play #screen-play .board-wrap svg {
 
 @media (max-width: 480px) {
   .brand h1 { font-size: 1.2rem; }
-  .grownup-btn span { display: none; }
   .readout { font-size: 2rem; }
   .fire-btn { font-size: 1.5rem; padding: 0.45rem 1.2rem; }
   #screen-setup { flex-direction: column; align-items: center; }

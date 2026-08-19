@@ -21,12 +21,15 @@ Shots are unlimited; the header shows ships-remaining and a shot counter.
 All graphics are SVG (no pixel images) and all sounds are synthesized with
 the Web Audio API (no audio files).
 
-## Setup PIN
+## Game PIN
 
-The setup screen (and "New game") is gated by a 4-digit PIN so the child
-can't peek at ship positions. It is the `SETUP_PIN` constant at the top of
-[`public/app.js`](public/app.js). **Currently: `0121` — change it there.**
-(It's client-side only — kid-proofing, not security.)
+When the parent presses **OK**, the painted fleet is shown as the actual
+ships and a 4-digit PIN is chosen for that game ("Set a PIN for this game",
+entered once, no confirmation). The PIN guards the **New** button for the
+duration of the game so the child can't restart into setup and peek at ship
+positions. When no game is in progress — before the first game, or after
+the fleet is sunk — setup opens without a PIN. (Client-side only:
+kid-proofing, not security.)
 
 ## Game state
 
