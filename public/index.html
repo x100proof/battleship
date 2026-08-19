@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Battleship</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="sky">
+  <div class="brand">
+    <svg class="brand-anchor" viewBox="0 0 40 40" aria-hidden="true">
+      <path d="M20 6a4 4 0 1 0 .01 0M20 12v20M10 24c0 8 5 10 10 10s10-2 10-10M10 24l-4 3M10 24l5 1M30 24l4 3M30 24l-5 1M14 16h12"
+            fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+    </svg>
+    <h1>Battleship</h1>
+  </div>
+  <div class="status-row" id="statusRow" hidden>
+    <div class="chip fleet-chip" id="fleetChip" title="Ships left to find"></div>
+    <div class="chip shot-chip" id="shotChip" title="Shots fired"></div>
+    <button class="grownup-btn" id="grownupBtn" type="button" title="Grown-ups: new game">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.2 4.9 5.3.5-4 3.6 1.2 5.2L12 14.5 7.3 17.2l1.2-5.2-4-3.6 5.3-.5z" fill="currentColor"/></svg>
+      <span>Grown-ups</span>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Screens are injected/toggled by app.js -->
+  <section id="screen-welcome" class="screen" hidden>
+    <div class="card welcome-card">
+      <svg class="welcome-boat" viewBox="0 0 120 80" aria-hidden="true">
+        <path d="M18 52h84l-12 18H30z" fill="#5a6b7c"/>
+        <rect x="44" y="34" width="32" height="18" rx="3" fill="#8194a5"/>
+        <rect x="54" y="20" width="10" height="16" rx="2" fill="#f2653f"/>
+        <path d="M6 62c8-6 16 6 24 0s16 6 24 0 16 6 24 0 16 6 24 0" fill="none" stroke="#2e8fcb" stroke-width="5" stroke-linecap="round"/>
+      </svg>
+      <h2>No game yet!</h2>
+      <p>Ask a grown-up to hide the ships.</p>
+      <button class="big-btn ok-btn" id="welcomeSetupBtn" type="button">Set up a game</button>
+    </div>
+  </section>
+
+  <section id="screen-setup" class="screen" hidden>
+    <div class="setup-panel card">
+      <h2>Captain's setup</h2>
+      <div class="steppers">
+        <div class="stepper">
+          <span class="stepper-label">Wide <small>(letters)</small></span>
+          <div class="stepper-ctrl">
+            <button type="button" class="step-btn" data-step="cols" data-dir="-1" aria-label="Fewer columns">−</button>
+            <span class="step-val" id="colsVal">5</span>
+            <button type="button" class="step-btn" data-step="cols" data-dir="1" aria-label="More columns">+</button>
+          </div>
+        </div>
+        <div class="stepper">
+          <span class="stepper-label">Tall <small>(numbers)</small></span>
+          <div class="stepper-ctrl">
+            <button type="button" class="step-btn" data-step="rows" data-dir="-1" aria-label="Fewer rows">−</button>
+            <span class="step-val" id="rowsVal">5</span>
+            <button type="button" class="step-btn" data-step="rows" data-dir="1" aria-label="More rows">+</button>
+          </div>
+        </div>
+      </div>
+      <p class="setup-hint">Click or drag on the sea to paint ships. Each straight line of cells is one ship.</p>
+      <div class="fleet-summary" id="fleetSummary"></div>
+      <p class="setup-error" id="setupError" hidden></p>
+      <div class="setup-actions">
+        <button class="big-btn clear-btn" id="clearBtn" type="button">Clear</button>
+        <button class="big-btn ok-btn" id="okBtn" type="button">OK</button>
+      </div>
+    </div>
+    <div class="board-wrap" id="setupBoard"></div>
+  </section>
+
+  <section id="screen-play" class="screen" hidden>
+    <div class="board-wrap" id="playBoard"></div>
+  </section>
+</main>
+
+<footer class="deck" id="deck" hidden>
+  <svg class="deck-wave" viewBox="0 0 1200 24" preserveAspectRatio="none" aria-hidden="true">
+    <path d="M0 24V12C50 2 100 22 150 12s100 10 150 0 100 10 150 0 100 10 150 0 100 10 150 0 100 10 150 0 100 10 150 0 100 10 150 0v12z" fill="currentColor"/>
+  </svg>
+  <div class="deck-inner">
+    <div class="readout" id="readout" aria-live="polite">
+      <span class="readout-letter" id="readoutLetter">·</span><span class="readout-number" id="readoutNumber">·</span>
+    </div>
+    <button class="fire-btn" id="fireBtn" type="button" disabled>
+      <svg viewBox="0 0 32 32" aria-hidden="true">
+        <path d="M16 2l3 7 7-4-3 7 7 3-7 3 3 7-7-4-3 7-3-7-7 4 3-7-7-3 7-3-3-7 7 4z" fill="currentColor"/>
+      </svg>
+      FIRE!
+    </button>
+  </div>
+</footer>
+
+<!-- PIN modal -->
+<div class="modal" id="pinModal" hidden>
+  <div class="modal-card card" role="dialog" aria-modal="true" aria-label="Grown-ups only">
+    <h2>Grown-ups only</h2>
+    <div class="pin-dots" id="pinDots"><i></i><i></i><i></i><i></i></div>
+    <div class="pin-pad" id="pinPad"></div>
+    <button class="modal-close" id="pinCancel" type="button" aria-label="Close">✕</button>
+  </div>
+</div>
+
+<!-- Victory overlay -->
+<div class="victory" id="victory" hidden>
+  <div class="fireworks" id="fireworks"></div>
+  <div class="victory-card card">
+    <h2>You sank the fleet!</h2>
+    <p id="victoryStats"></p>
+    <button class="big-btn ok-btn" id="playAgainBtn" type="button">New game</button>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

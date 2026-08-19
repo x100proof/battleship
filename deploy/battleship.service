@@ -1,0 +1,19 @@
+[Unit]
+Description=Battleship — one-player kids game (static Node server on :3003)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/<user>/code/battleship
+Environment=NODE_ENV=production
+Environment=PORT=3003
+# Login shell so nvm's node is on PATH; exec so systemd tracks node directly.
+ExecStart=/bin/bash -lc 'exec node server.js'
+Restart=always
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target
