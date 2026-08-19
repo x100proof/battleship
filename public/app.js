@@ -37,7 +37,7 @@ let state = {
 const ui = {
   selCol: null,
   selRow: null,
-  locked: false,             // true briefly while a shot resolves
+  locked: false,             // true briefly while a shot resolves (disables FIRE only)
   dragging: false,
   paintValue: true,
   preview: false,            // setup: showing real ships behind the PIN modal
@@ -243,7 +243,7 @@ function boardSvg(mode) {
   }
 
   // Selection beams (play only)
-  if (mode === 'play' && !ui.locked) {
+  if (mode === 'play') {
     if (ui.selCol !== null) {
       parts.push(`<rect class="beam" x="${colX(ui.selCol) + 2}" y="${rowY(0)}" width="${CELL - 4}" height="${rows * CELL}" rx="7" fill="rgba(255,201,77,0.3)"/>`);
     }
@@ -523,6 +523,10 @@ function fire() {
   const r = ref(ui.selCol, ui.selRow);
   if (state.shots[r]) { sndNope(); return; }
   ui.locked = true;
+  // Clear the target now so the next coordinates can be picked while the
+  // shot animation plays; locked only keeps FIRE disabled meanwhile.
+  ui.selCol = null;
+  ui.selRow = null;
   const ship = shipAt(r);
   state.shots[r] = ship ? 'hit' : 'miss';
   state.shotCount += 1;
@@ -544,9 +548,10 @@ function fire() {
   save();
   renderPlay();
   setTimeout(() => {
-    ui.selCol = null;
-    ui.selRow = null;
     ui.locked = false;
+    // Stop the pop/reveal animations replaying on later re-renders.
+    state.lastShot = null;
+    state.lastSunk = null;
     if (justWon) {
       state.phase = 'won';
       save();
@@ -559,14 +564,12 @@ function fire() {
 }
 
 function selectCol(i) {
-  if (ui.locked) return;
   ui.selCol = ui.selCol === i ? null : i;
   sndClick(i);
   afterSelect();
 }
 
 function selectRow(j) {
-  if (ui.locked) return;
   ui.selRow = ui.selRow === j ? null : j;
   sndClick(j + 3);
   afterSelect();
@@ -718,19 +721,24 @@ function buildPinPad() {
 function wire() {
   buildPinPad();
 
-  // Play board: letter/number header buttons
-  $('playBoard').addEventListener('click', (e) => {
-    const btn = e.target.closest('.hdr-btn');
-    if (!btn || state.phase !== 'play') return;
+  // Play board: letter/number header buttons. Selection happens on
+  // pointerdown (not click) so a tap still registers when a pending
+  // re-render replaces the SVG before the finger lifts.
+  const selectFromBtn = (btn) => {
     if (btn.dataset.col !== undefined) selectCol(Number(btn.dataset.col));
     else if (btn.dataset.row !== undefined) selectRow(Number(btn.dataset.row));
+  };
+  $('playBoard').addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest('.hdr-btn');
+    if (!btn || state.phase !== 'play') return;
+    selectFromBtn(btn);
   });
   $('playBoard').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     const btn = e.target.closest('.hdr-btn');
-    if (!btn) return;
+    if (!btn || state.phase !== 'play') return;
     e.preventDefault();
-    btn.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    selectFromBtn(btn);
   });
 
   // Setup board: paint with click or drag
