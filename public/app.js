@@ -256,19 +256,17 @@ function boardSvg(mode) {
     }
   }
 
-  // Shot icons + sunk ships (play only)
+  // Sunk ships, then shot icons on top so explosions stay visible on the deck
   if (mode === 'play') {
+    state.ships.forEach((ship, i) => {
+      if (ship.sunk) parts.push(shipSvg(ship, i === state.lastSunk));
+    });
     for (const [r, result] of Object.entries(state.shots)) {
-      const ship = result === 'hit' ? shipAt(r) : null;
-      if (ship && ship.sunk) continue; // covered by the ship reveal
       const [c, j] = parseRef(r);
       const cx = colX(c) + CELL / 2, cy = rowY(j) + CELL / 2;
       const fresh = r === state.lastShot;
       parts.push(result === 'miss' ? missIcon(cx, cy, fresh) : hitIcon(cx, cy, fresh));
     }
-    state.ships.forEach((ship, i) => {
-      if (ship.sunk) parts.push(shipSvg(ship, i === state.lastSunk));
-    });
   }
 
   // Fleet preview: the painted cells rendered as the actual ships
