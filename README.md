@@ -25,7 +25,7 @@ the Web Audio API (no audio files).
 
 The setup screen (and "New game") is gated by a 4-digit PIN so the child
 can't peek at ship positions. It is the `SETUP_PIN` constant at the top of
-[`public/app.js`](public/app.js). **Default: `4242` — change it there.**
+[`public/app.js`](public/app.js). **Currently: `0121` — change it there.**
 (It's client-side only — kid-proofing, not security.)
 
 ## Game state

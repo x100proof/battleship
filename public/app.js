@@ -5,7 +5,7 @@
 // ======================================================================
 
 // PIN that gates the grown-ups setup screen. Change it here.
-const SETUP_PIN = '4242';
+const SETUP_PIN = '0121';
 
 const MIN_SIZE = 2;
 const MAX_SIZE = 12;
