@@ -550,16 +550,22 @@ function fire() {
   save();
   renderPlay();
   setTimeout(() => {
-    ui.locked = false;
     // Stop the pop/reveal animations replaying on later re-renders.
     state.lastShot = null;
     state.lastSunk = null;
     if (justWon) {
-      state.phase = 'won';
-      save();
-      renderAll();
-      showVictory(true);
+      // Show the whole revealed fleet for a beat (FIRE stays locked),
+      // then bring up the victory overlay.
+      renderPlay();
+      setTimeout(() => {
+        ui.locked = false;
+        state.phase = 'won';
+        save();
+        renderAll();
+        showVictory(true);
+      }, 2000);
     } else {
+      ui.locked = false;
       renderPlay();
     }
   }, ship && state.lastSunk !== null ? 1400 : 900);
