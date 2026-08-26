@@ -419,7 +419,9 @@ function boatIconSvg(sunk) {
 
 function renderChips() {
   const fleet = $('fleetChip');
-  fleet.innerHTML = state.ships.map((s) => boatIconSvg(s.sunk)).join('');
+  fleet.innerHTML = state.ships
+    .map((s) => `<span class="fleet-boat${s.sunk ? ' sunk' : ''}">${boatIconSvg(s.sunk)}<span class="fleet-boat-len">${s.cells.length}</span></span>`)
+    .join('');
   const left = state.ships.filter((s) => !s.sunk).length;
   fleet.setAttribute('aria-label', `${left} ships left to find`);
   $('shotChip').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">
